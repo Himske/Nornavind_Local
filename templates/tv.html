@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% set title = "TV Shows" %}
+
+{% block content %}
+<h1>TV Shows</h1>
+<div class="filters">
+    <button type="button">Genre <span>⌄</span></button>
+    <button type="button">Year <span>⌄</span></button>
+    <button type="button" class="sort">Sort by: <strong>Recently Added</strong> <span>⌄</span></button>
+</div>
+<div class="catalog-grid">
+    {% for show in shows %}
+    <a class="media-card" href="/tv/{{ show.title | lower | replace(' ', '-') }}">
+        <div class="thumb {{ show.kind }}"></div>
+        <strong>{{ show.title }}</strong>
+        <small>{{ show.meta }}</small>
+    </a>
+    {% endfor %}
+</div>
+{% endblock %}

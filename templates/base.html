@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title | default("Shelf") }} - Shelf</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <a class="brand" href="/" aria-label="Shelf home">
+            <span class="brand-mark">◆</span>
+            <span>Shelf</span>
+        </a>
+        <nav aria-label="Primary">
+            <a class="{% if active == 'home' %}active{% endif %}" href="/"><span>⌂</span>Home</a>
+            <a class="{% if active == 'movies' %}active{% endif %}" href="/movies"><span>▣</span>Movies</a>
+            <a class="{% if active == 'tv' %}active{% endif %}" href="/tv"><span>▭</span>TV Shows</a>
+            <a class="{% if active == 'music' %}active{% endif %}" href="/music"><span>♫</span>Music</a>
+            <a class="{% if active == 'collections' %}active{% endif %}" href="/collections"><span>▤</span>Collections</a>
+            <a class="{% if active == 'settings' %}active{% endif %}" href="/settings"><span>⚙</span>Settings</a>
+        </nav>
+    </aside>
+    <main class="page">
+        <header class="topbar">
+            <form class="search" role="search">
+                <span>⌕</span>
+                <input type="search" placeholder="Search your library..." aria-label="Search your library">
+            </form>
+            <div class="header-actions">
+                <button type="button" aria-label="Display">▭</button>
+                <button type="button" aria-label="Profile">●</button>
+            </div>
+        </header>
+        <div class="content">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</body>
+</html>

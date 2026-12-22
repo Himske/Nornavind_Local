@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="skeleton-panel">
+    <div class="empty-icon">{% if active == "music" %}♫{% elif active == "collections" %}▤{% else %}⚙{% endif %}</div>
+    <h2>{{ title }} page skeleton</h2>
+    <p>This page is ready for library content and application settings.</p>
+</div>
+{% endblock %}

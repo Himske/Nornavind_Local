@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% set title = "Home" %}
+
+{% block content %}
+<h1>Good evening</h1>
+<p class="subtitle">Your local media library, always at your fingertips.</p>
+
+<section>
+    <div class="section-heading">
+        <h2>Continue Watching</h2>
+        <a href="/movies">See all <span>→</span></a>
+    </div>
+    <div class="media-row">
+        {% for movie in continue_watching %}
+        <a class="media-card watching" href="/movies/{{ movie.title | lower | replace(' ', '-') }}">
+            <div class="thumb {{ movie.kind }}"></div>
+            <strong>{{ movie.title }}</strong>
+            <small>{{ movie.year }} · <span>52%</span></small>
+            <div class="progress"><span></span></div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section>
+    <div class="section-heading">
+        <h2>Recently Added</h2>
+        <a href="/movies">See all <span>→</span></a>
+    </div>
+    <div class="media-row">
+        {% for movie in recent %}
+        <a class="media-card" href="/movies/{{ movie.title | lower | replace(' ', '-') }}">
+            <div class="thumb {{ movie.kind }}"></div>
+            <strong>{{ movie.title }}</strong>
+            <small>{{ movie.year }}</small>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section>
+    <h2>Quick Collections</h2>
+    <div class="collection-row">
+        <a href="/collections"><span class="collection-icon">▣</span><span><strong>Action &amp; Adventure</strong><small>24 items</small></span></a>
+        <a href="/collections"><span class="collection-icon">⌕</span><span><strong>Sci-Fi &amp; Fantasy</strong><small>18 items</small></span></a>
+        <a href="/collections"><span class="collection-icon">◆</span><span><strong>Drama</strong><small>32 items</small></span></a>
+        <a href="/collections"><span class="collection-icon">♫</span><span><strong>Music Videos</strong><small>12 items</small></span></a>
+    </div>
+</section>
+{% endblock %}

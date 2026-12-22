@@ -1,0 +1,21 @@
+[project]
+name = "nornavind-local"
+version = "0.1.0"
+description = "Local network media app"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.20.1",
+    "fastapi>=0.168.4",
+    "httpx>=0.29.0",
+    "jinja2>=3.1.6",
+    "pytest>=9.2.0",
+    "python-dotenv>=1.2.4",
+    "ruff>=0.17.8",
+    "sqlalchemy>=2.1.10",
+    "uvicorn>=0.58.0",
+]
+[tool.ruff]
+# Exclude a variety of commonly ignored directories.
+exclude = [".venv", ".ruff_cache", ".git"]
+line-length = 119

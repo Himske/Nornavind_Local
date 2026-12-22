@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% set title = "Movies" %}
+
+{% block content %}
+<h1>Movies</h1>
+<div class="filters">
+    <button type="button">Genre <span>⌄</span></button>
+    <button type="button">Year <span>⌄</span></button>
+    <button type="button">Rating <span>⌄</span></button>
+    <button type="button" class="sort">Sort by: <strong>Recently Added</strong> <span>⌄</span></button>
+</div>
+<div class="catalog-grid">
+    {% for movie in movies %}
+    <a class="media-card" href="/movies/{{ movie.title | lower | replace(' ', '-') }}">
+        <div class="thumb {{ movie.kind }}"></div>
+        <strong>{{ movie.title }}</strong>
+        <small>{{ movie.year }}</small>
+    </a>
+    {% endfor %}
+</div>
+{% endblock %}

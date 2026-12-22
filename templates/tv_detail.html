@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% set title = show.title %}
+
+{% block content %}
+<a class="back-link" href="/tv">← Back to TV Shows</a>
+<article class="tv-detail">
+    <div class="detail-poster thumb {{ show.kind }}"></div>
+    <div class="detail-copy">
+        <h1>{{ show.title }}</h1>
+        <p class="meta">{{ show.meta }}</p>
+        <p>When a remote town's power tower and satellite network fail, a group of strangers is forced to work together to survive a growing threat — while discovering that the real danger isn't outside, but within.</p>
+        <div class="actions"><button class="primary" type="button">▶&nbsp; Play</button><button type="button">ⓘ&nbsp; More info</button></div>
+    </div>
+</article>
+
+<section class="episodes">
+    <div class="episode-heading"><h2>Seasons</h2><button type="button">Season 1 <span>⌄</span></button></div>
+    {% set episodes = ["The Long Night", "New Orders", "The Crossing", "What's Left", "Northern Lights", "The Next Step"] %}
+    {% for episode in episodes %}
+    <div class="episode-row">
+        <div class="episode-thumb thumb poster"></div>
+        <span class="episode-number">{{ loop.index }}.</span>
+        <span><strong>{{ episode }}</strong><small>{{ 38 + loop.index }} min</small></span>
+        <button type="button" aria-label="Play {{ episode }}">▶</button>
+    </div>
+    {% endfor %}
+</section>
+{% endblock %}
