@@ -11,3 +11,8 @@ wheels/
 
 # Environment files
 .env
+
+# Local database
+nornavind.db
+nornavind.db-shm
+nornavind.db-wal

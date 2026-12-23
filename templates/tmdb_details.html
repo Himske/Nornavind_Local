@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% set title = form.title or "TMDB details" %}
+
+{% block content %}
+<a class="back-link" href="/tmdb?q={{ query | urlencode }}&amp;page={{ page }}">← Back to TMDB search</a>
+{% if not form %}
+<h1>TMDB details</h1>
+{% if error %}<p class="tmdb-message tmdb-error" role="alert">{{ error }}</p>{% endif %}
+{% else %}
+<h1>Add {{ "movie" if media_type == "movie" else "TV show" }}</h1>
+<p class="subtitle">Review the TMDB details and select the folder containing your media.</p>
+{% if error %}<p class="tmdb-message tmdb-error" role="alert">{{ error }}</p>{% endif %}
+<form class="media-form" method="post" action="/tmdb/{{ media_type }}/{{ item_id }}?q={{ query | urlencode }}&amp;page={{ page }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="poster_path" value="{{ form.poster_path }}">
+    <input type="hidden" name="backdrop_path" value="{{ form.backdrop_path }}">
+    <div class="media-form-heading">
+        {% set image = tmdb_image_url(form.poster_path) if form.poster_path is string else none %}
+        {% if image %}
+        <img class="tmdb-detail-image" src="{{ image }}" alt="">
+        {% else %}
+        <div class="tmdb-detail-image tmdb-image-placeholder" aria-label="No image available">No image</div>
+        {% endif %}
+        <div class="media-form-intro">
+            <h2>Media details</h2>
+            <p>Edit the information below before saving it to your library.</p>
+            <a class="tmdb-external-link" href="https://www.themoviedb.org/{{ media_type }}/{{ item_id }}" target="_blank" rel="noopener noreferrer">View on TMDB</a>
+        </div>
+    </div>
+    <div class="media-form-grid">
+        <label class="media-field media-field-wide">Title
+            <input name="title" value="{{ form.title }}" maxlength="255" required>
+        </label>
+        <label class="media-field media-field-wide">Overview
+            <textarea name="overview" rows="5" maxlength="10000">{{ form.overview }}</textarea>
+        </label>
+        <label class="media-field">Release date
+            <input type="date" name="release_date" value="{{ form.release_date }}">
+        </label>
+        {% if media_type == "movie" %}
+        <label class="media-field">Runtime (minutes)
+            <input type="number" name="runtime" min="0" max="100000" value="{{ form.runtime }}">
+        </label>
+        {% else %}
+        <label class="media-field">Number of seasons
+            <input type="number" name="number_of_seasons" min="0" max="10000" value="{{ form.number_of_seasons }}">
+        </label>
+        {% endif %}
+        <label class="media-field media-field-wide">Genres
+            <input name="genres" value="{{ form.genres }}" maxlength="500" placeholder="Comma-separated genres">
+        </label>
+        <div class="media-field media-field-wide">
+            <label for="media-folder">Media folder</label>
+            <div class="folder-input">
+                <input id="media-folder" name="folder_display" value="{{ form.folder_display }}" maxlength="4096" readonly placeholder="Browse for a folder">
+                <input id="media-folder-token" type="hidden" name="folder" value="{{ form.folder }}">
+                <button id="browse-folders" type="button">Browse</button>
+            </div>
+            <small>The folder picker opens on this computer and can access local folders and network shares.</small>
+            <p id="folder-status" role="status" aria-live="polite"></p>
+        </div>
+    </div>
+    <div class="media-form-actions">
+        <button class="media-save" type="submit">Save to library</button>
+        <a href="/tmdb?q={{ query | urlencode }}&amp;page={{ page }}">Back</a>
+    </div>
+</form>
+<script src="/static/folders.js" defer></script>
+{% endif %}
+{% include "_tmdb_credit.html" %}
+{% endblock %}

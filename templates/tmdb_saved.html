@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% set title = "Saved to library" %}
+
+{% block content %}
+<h1>Saved to library</h1>
+<p class="subtitle">The media information was saved successfully.</p>
+<a class="primary-link" href="/tmdb?q={{ query | urlencode }}&amp;page={{ page }}">Back to TMDB search</a>
+{% include "_tmdb_credit.html" %}
+{% endblock %}
