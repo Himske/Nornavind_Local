@@ -18,6 +18,7 @@ def test_tv_import_stores_cast_seasons_and_episodes_for_offline_details(library_
             json={
                 "cast": [
                     {
+                        "id": 123,
                         "name": "Actor <One>",
                         "roles": [{"character": "Hero"}, {"character": "Narrator"}],
                         "profile_path": "/actor.jpg",
@@ -61,7 +62,7 @@ def test_tv_import_stores_cast_seasons_and_episodes_for_offline_details(library_
         saved = session.scalar(select(Media))
         assert saved is not None
         assert saved.cast_members == [
-            {"name": "Actor <One>", "character": "Hero, Narrator", "profile_path": "/actor.jpg"}
+            {"person_id": 123, "name": "Actor <One>", "character": "Hero, Narrator", "profile_path": "/actor.jpg"}
         ]
         assert saved.seasons is not None
         assert [season["season_number"] for season in saved.seasons] == [0, 1]
@@ -75,6 +76,7 @@ def test_tv_import_stores_cast_seasons_and_episodes_for_offline_details(library_
         assert text in detail.text
     assert "https://image.tmdb.org/t/p/w185/actor.jpg" in detail.text
     assert "https://image.tmdb.org/t/p/w185/still.jpg" in detail.text
+    assert f'href="/actors/123?back=/tv/{saved_id}"' in detail.text
     assert len(requests) == request_count
 
 
@@ -88,7 +90,7 @@ def test_existing_movie_can_refresh_cast_without_changing_user_metadata(library_
     assert client.post(f"/media/{movie_id}/refresh", data={"csrf_token": "wrong"}).status_code == 403
     assert not requests
 
-    responses.append(httpx.Response(200, json={"cast": [{"name": "New Actor", "character": "New Role"}]}))
+    responses.append(httpx.Response(200, json={"cast": [{"id": 456, "name": "New Actor", "character": "New Role"}]}))
     response = client.post(f"/media/{movie_id}/refresh", data={"csrf_token": token})
 
     assert response.status_code == 200
@@ -99,8 +101,11 @@ def test_existing_movie_can_refresh_cast_without_changing_user_metadata(library_
         media = session.get(Media, movie_id)
         assert media is not None
         assert (media.title, media.overview) == ("User edited title", "User edited overview")
-        assert media.cast_members == [{"name": "New Actor", "character": "New Role", "profile_path": None}]
+        assert media.cast_members == [
+            {"person_id": 456, "name": "New Actor", "character": "New Role", "profile_path": None}
+        ]
         assert media.seasons is None
+    assert f'href="/actors/456?back=/movies/{movie_id}"' in response.text
 
 
 def test_failed_tv_refresh_preserves_previously_saved_metadata(library_client, tmdb_mock):

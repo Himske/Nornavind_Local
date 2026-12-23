@@ -10,6 +10,7 @@ from app.schemas.tmdb import (
     Credits,
     EpisodeData,
     MediaDetails,
+    PersonDetails,
     SearchResponse,
     SeasonData,
     SeasonDetails,
@@ -52,6 +53,15 @@ async def get_media_details(
     return MediaDetails.model_validate(response.json())
 
 
+async def get_person_details(client: httpx.AsyncClient, token: str, person_id: int) -> PersonDetails:
+    response = await client.get(f"person/{person_id}", headers={"Authorization": f"Bearer {token}"})
+    response.raise_for_status()
+    person = PersonDetails.model_validate(response.json())
+    if person.id != person_id:
+        raise ValueError("TMDB returned an unexpected person.")
+    return person
+
+
 async def get_library_metadata(
     client: httpx.AsyncClient, token: str, media_type: Literal["movie", "tv"], item_id: int
 ) -> LibraryMetadata:
@@ -60,16 +70,18 @@ async def get_library_metadata(
     response = await client.get(credits_path, headers=headers)
     response.raise_for_status()
     credits = Credits.model_validate(response.json())
-    cast_members: list[CastData] = [
-        {
+    cast_members: list[CastData] = []
+    for credit in credits.cast:
+        cast_member: CastData = {
             "name": credit.name,
             "character": credit.character
             or ", ".join(role.character for role in credit.roles if role.character)
             or None,
             "profile_path": credit.profile_path,
         }
-        for credit in credits.cast
-    ]
+        if credit.id is not None:
+            cast_member["person_id"] = credit.id
+        cast_members.append(cast_member)
 
     if media_type == "movie":
         return LibraryMetadata(cast_members=cast_members, seasons=None)

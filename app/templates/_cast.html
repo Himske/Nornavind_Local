@@ -13,13 +13,23 @@
     <p class="library-empty">No cast information is available from TMDB.</p>
     {% else %}
     <div class="cast-row">
+        {% set missing_ids = namespace(value=false) %}
         {% for actor in item.cast_members %}
         {% set image = tmdb_image_url(actor.profile_path) %}
+        {% set has_id = actor.person_id is defined and actor.person_id is integer and actor.person_id > 0 %}
         <div>
+            {% if has_id %}
+            <a class="cast-person" href="/actors/{{ actor.person_id }}?back={{ '/movies/' if item.media_type == 'movie' else '/tv/' }}{{ item.id }}">
+            {% else %}
+            {% set missing_ids.value = true %}
+            <span class="cast-person">
+            {% endif %}
             {% if image %}<img class="avatar" src="{{ image }}" alt="" loading="lazy">{% else %}<span class="avatar"></span>{% endif %}
             <span><strong>{{ actor.name }}</strong>{% if actor.character %}<small>{{ actor.character }}</small>{% endif %}</span>
+            {% if has_id %}</a>{% else %}</span>{% endif %}
         </div>
         {% endfor %}
     </div>
+    {% if missing_ids.value %}<p class="library-empty">Refresh from TMDB to enable actor details for older cast entries.</p>{% endif %}
     {% endif %}
 </section>

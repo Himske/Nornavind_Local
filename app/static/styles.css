@@ -163,10 +163,17 @@ h2 { margin: 0; font-size: 15px; }
 .detail-section { margin-top: 24px; }
 .cast-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 10px; }
 .cast-row div { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.cast-person { display: flex; min-width: 0; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+a.cast-person:hover strong { color: #315f97; text-decoration: underline; }
 .avatar { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 50%; background: #c9d1de; object-fit: cover; }
 .cast-row strong, .cast-row small { display: block; overflow-wrap: anywhere; }
 .cast-row strong { font-size: 12px; }
 .cast-row small { margin-top: 2px; color: var(--muted); font-size: 11px; }
+.person-detail { display: grid; grid-template-columns: 145px 1fr; gap: 22px; margin: 20px 0 28px; }
+.person-facts { display: grid; grid-template-columns: max-content 1fr; gap: 5px 12px; color: var(--muted); font-size: 12px; }
+.person-facts dt { font-weight: 600; }
+.person-facts dd { margin: 0; }
+.person-biography { white-space: pre-line; }
 .metadata-refresh { padding: 8px 12px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: #315f97; cursor: pointer; }
 .season-list { display: grid; gap: 8px; margin-top: 10px; }
 .season { padding: 12px; border: 1px solid var(--line); border-radius: 5px; }

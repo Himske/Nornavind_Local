@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% set title = actor.name if actor else "Actor details" %}
+
+{% block content %}
+<a class="back-link" href="{{ back_url }}">← Back to {{ "library" if back_url == "/" else "details" }}</a>
+{% if error %}
+<h1>Actor details</h1>
+<p class="tmdb-message tmdb-error" role="alert">{{ error }}</p>
+{% elif actor %}
+{% set image = tmdb_image_url(actor.profile_path) %}
+<article class="person-detail">
+    <div class="detail-poster thumb{% if not image %} poster{% endif %}">
+        {% if image %}<img src="{{ image }}" alt="">{% endif %}
+    </div>
+    <div class="detail-copy">
+        <h1>{{ actor.name }}</h1>
+        <dl class="person-facts">
+            {% if actor.known_for_department %}<dt>Known for</dt><dd>{{ actor.known_for_department }}</dd>{% endif %}
+            {% if actor.birthday %}<dt>Born</dt><dd>{{ actor.birthday }}</dd>{% endif %}
+            {% if actor.deathday %}<dt>Died</dt><dd>{{ actor.deathday }}</dd>{% endif %}
+            {% if actor.place_of_birth %}<dt>Place of birth</dt><dd>{{ actor.place_of_birth }}</dd>{% endif %}
+        </dl>
+        <h2>Biography</h2>
+        <p class="person-biography">{{ actor.biography or "No biography available." }}</p>
+    </div>
+</article>
+{% endif %}
+{% include "_tmdb_credit.html" %}
+{% endblock %}

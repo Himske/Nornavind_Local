@@ -1,4 +1,4 @@
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from pydantic import BaseModel, Field
 
@@ -39,11 +39,23 @@ class MediaDetails(BaseModel):
     number_of_seasons: int | None = None
 
 
+class PersonDetails(BaseModel):
+    id: int = Field(gt=0)
+    name: str = Field(min_length=1)
+    biography: str | None = None
+    birthday: str | None = None
+    deathday: str | None = None
+    place_of_birth: str | None = None
+    known_for_department: str | None = None
+    profile_path: str | None = None
+
+
 class CreditRole(BaseModel):
     character: str | None = None
 
 
 class Credit(BaseModel):
+    id: int | None = Field(default=None, gt=0)
     name: str
     character: str | None = None
     profile_path: str | None = None
@@ -84,6 +96,7 @@ class CastData(TypedDict):
     name: str
     character: str | None
     profile_path: str | None
+    person_id: NotRequired[int]
 
 
 class EpisodeData(TypedDict):

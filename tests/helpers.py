@@ -38,7 +38,9 @@ def load_media_form(test_client, responses, media_type="movie"):
         payload = {"id": 11, "name": "Original show", "number_of_seasons": 2}
     responses.append(httpx.Response(200, json=payload))
     response = test_client.get(f"/tmdb/{media_type}/11", params={"q": "a & b", "page": 2})
-    responses.append(httpx.Response(200, json={"cast": [{"name": "Example Actor", "character": "Example Role"}]}))
+    responses.append(
+        httpx.Response(200, json={"cast": [{"id": 101, "name": "Example Actor", "character": "Example Role"}]})
+    )
     if media_type == "tv":
         responses.append(httpx.Response(200, json={"seasons": []}))
     return response
