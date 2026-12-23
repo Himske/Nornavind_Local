@@ -162,6 +162,13 @@ h2 { margin: 0; font-size: 15px; }
 .actions button, .episode-row button { height: 35px; border: 1px solid #d5dae3; border-radius: 5px; background: #fff; color: #526078; }
 .actions button { min-width: 112px; font-size: 11px; }
 .actions .primary { border: 0; background: var(--blue); color: #fff; }
+.actions .play-movie { padding: 0 16px; border: 0; border-radius: 5px; background: var(--blue); color: #fff; font-size: 12px; cursor: pointer; }
+.actions .play-movie:hover { background: #386da5; }
+.actions .play-movie:focus-visible { outline: 2px solid #315f97; outline-offset: 3px; }
+.player-select { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 20px 0; }
+.player-select label { font-size: 13px; font-weight: 600; }
+.player-select select { max-width: 100%; padding: 8px; border-radius: 5px; font: inherit; }
+.player-select button { padding: 9px 16px; border: 0; border-radius: 5px; background: var(--blue); color: #fff; cursor: pointer; }
 .detail-section { margin-top: 24px; }
 .cast-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 10px; }
 .cast-row > div { min-width: 0; }

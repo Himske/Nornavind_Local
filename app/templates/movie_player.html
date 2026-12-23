@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% set title = movie.title ~ " - Play" %}
+
+{% block content %}
+<a class="back-link" href="/movies/{{ movie.id }}">← Back to movie details</a>
+<h1>{{ movie.title }}</h1>
+{% if error %}
+<p class="tmdb-message tmdb-error" role="alert">{{ error }}</p>
+{% elif opened %}
+<p class="tmdb-message" role="status">Windows was asked to open the video in your default player.</p>
+{% else %}
+<form class="player-select" method="post" action="/movies/{{ movie.id }}/play">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="movie-file">Choose a video file</label>
+    <select id="movie-file" name="file" required>
+        <option value="">Select a file</option>
+        {% for name in files %}
+        <option value="{{ name }}">{{ name }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit">Play</button>
+</form>
+{% endif %}
+{% endblock %}

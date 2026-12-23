@@ -2,7 +2,7 @@ import logging
 from typing import Annotated, Literal
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 from sqlalchemy import Select, select
@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_tmdb_token
-from app.core.security import media_csrf_token, set_media_csrf_cookie, valid_media_csrf
+from app.core.security import is_local_request, media_csrf_token, set_media_csrf_cookie, valid_media_csrf
 from app.core.templates import templates
 from app.database.session import get_db
 from app.models.media import Media
 from app.services.actors import sync_media_actors
+from app.services.playback import PlaybackError, movie_file, movie_files, open_in_default_player
 from app.services.tmdb import get_library_metadata, get_tmdb_client
 
 router = APIRouter()
@@ -84,6 +85,53 @@ def movies(request: Request, db: Annotated[Session, Depends(get_db)]) -> HTMLRes
 @router.get("/movies/{media_id:int}", response_class=HTMLResponse)
 def movie_detail(request: Request, media_id: int, db: Annotated[Session, Depends(get_db)]) -> HTMLResponse:
     return media_detail(request, db, media_id, "movie")
+
+
+@router.post("/movies/{media_id:int}/play", response_class=HTMLResponse)
+def movie_player(
+    request: Request,
+    media_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    csrf_token: Annotated[str | None, Form()] = None,
+    file: Annotated[str | None, Form(max_length=255)] = None,
+) -> HTMLResponse:
+    if not is_local_request(request):
+        raise HTTPException(status_code=403, detail="Playback is only available from this computer.")
+    if not valid_media_csrf(request, csrf_token):
+        raise HTTPException(status_code=403, detail="Invalid or expired form. Reload the page and try again.")
+    records = load_media(db, select(Media).where(Media.id == media_id, Media.media_type == "movie"))
+    if not records:
+        raise HTTPException(status_code=404, detail="Movie not found.")
+    movie = records[0]
+    files: list[str] = []
+    opened = False
+    error = None
+    status_code = 200
+    try:
+        files = movie_files(movie.folder)
+        if not files:
+            raise PlaybackError("No video files were found in this movie's folder.", 404)
+        selected = file if file is not None else (files[0] if len(files) == 1 else None)
+        if selected is not None:
+            path = movie_file(movie.folder, selected)
+            open_in_default_player(path)
+            opened = True
+    except PlaybackError as exc:
+        error = exc.message
+        status_code = exc.status_code
+    return templates.TemplateResponse(
+        request,
+        "movie_player.html",
+        {
+            "active": "movies",
+            "movie": movie,
+            "files": files,
+            "opened": opened,
+            "error": error,
+            "csrf_token": csrf_token,
+        },
+        status_code=status_code,
+    )
 
 
 @router.get("/tv", response_class=HTMLResponse)

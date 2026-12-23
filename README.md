@@ -56,15 +56,22 @@ Cast entries with TMDB IDs are linked automatically during migration; older cast
 entries without IDs must be refreshed to enable those links.
 The actor migration requires an online database connection to backfill existing cast.
 
+On a movie details page, **Play movie** opens the video in the Windows default app
+for that file type, on the computer running the server. It looks for video files
+directly in the saved folder and asks you to choose if there is more than one.
+Subfolders and symbolic links are not scanned. Configure a default player that supports
+the movie's video and audio codecs, including DTS if needed. Older relative folder
+paths must be replaced with absolute paths before playback.
+
 The app stores records in `nornavind.db` by default. To use another database, set
 `DATABASE_URL` to a SQLAlchemy URL and run `uv run alembic upgrade head` before
 starting the app. Run that command again after pulling new migrations. The home,
-movies, and TV pages display saved media. Watch history, playback, and file scanning
-are not yet available.
+movies, and TV pages display saved media. Watch history, TV playback, and automatic
+file scanning are not yet available.
 
 The application has no authentication. Run it only on a trusted network: anyone
 with access can view saved media and folder paths or save media records. The native
-picker accepts requests only from the local computer.
+picker and desktop playback accept requests only from the local computer.
 
 ## Development
 

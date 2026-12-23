@@ -20,6 +20,12 @@
             {% if movie.genres %}<span>{{ movie.genres }}</span>{% endif %}
         </p>
         <p>{{ movie.overview or "No overview available." }}</p>
+        <div class="actions">
+            <form method="post" action="/movies/{{ movie.id }}/play">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="play-movie" type="submit">▶ Play movie</button>
+            </form>
+        </div>
     </div>
 </article>
 {% set item = movie %}
