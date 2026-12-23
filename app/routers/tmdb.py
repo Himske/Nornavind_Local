@@ -1,104 +1,34 @@
-import hmac
 import logging
 import re
 import secrets
-from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi import Path as PathParam
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from database import get_db
-from folders import FolderError, FolderPicker, get_folder_picker
-from media_form import MediaForm
-from models import Media
-from tmdb import get_media_details, get_tmdb_client, get_tmdb_token, image_url, search_tmdb
+from app.core.config import get_tmdb_token
+from app.core.security import valid_media_csrf
+from app.core.templates import templates
+from app.database.session import get_db
+from app.models.media import Media
+from app.schemas.media import MediaForm
+from app.services.folders import FolderError, FolderPicker, get_folder_picker
+from app.services.tmdb import get_media_details, get_tmdb_client, search_tmdb
 
-BASE_DIR = Path(__file__).resolve().parent
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Nornavind Local")
-app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
-
-templates = Jinja2Templates(directory=BASE_DIR / "templates")
-templates.env.globals["tmdb_image_url"] = image_url
+router = APIRouter()
 
 
-MOVIES = [
-    {"title": "The Glass Shore", "year": "2024", "kind": "poster"},
-    {"title": "Lost Horizons", "year": "2022", "kind": "screen"},
-    {"title": "The Quiet Room", "year": "2021", "kind": "disc"},
-    {"title": "Silver Dunes", "year": "2023", "kind": "poster"},
-    {"title": "Final Approach", "year": "2018", "kind": "screen"},
-    {"title": "Echoes", "year": "2022", "kind": "music"},
-    {"title": "Black Ridge", "year": "2021", "kind": "poster"},
-    {"title": "The Last Signal", "year": "2020", "kind": "screen"},
-    {"title": "Velvet Skies", "year": "2019", "kind": "disc"},
-    {"title": "Along the River", "year": "2022", "kind": "poster"},
-    {"title": "The Northern Line", "year": "2023", "kind": "screen"},
-    {"title": "Paper Towns", "year": "2019", "kind": "poster"},
-    {"title": "Red Horizon", "year": "2021", "kind": "disc"},
-    {"title": "Winter Light", "year": "2022", "kind": "music"},
-    {"title": "A Better Tomorrow", "year": "2023", "kind": "poster"},
-]
-
-TV_SHOWS = [
-    {"title": "Northbound", "meta": "2023  ·  2 Seasons  ·  Drama, Thriller", "kind": "screen"},
-    {"title": "The Long Night", "meta": "2022  ·  1 Season  ·  Mystery", "kind": "poster"},
-    {"title": "New Orders", "meta": "2021  ·  2 Seasons  ·  Drama", "kind": "screen"},
-]
-
-
-@app.get("/", response_class=HTMLResponse)
-async def home(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request,
-        "home.html",
-        {"active": "home", "continue_watching": MOVIES[:3], "recent": MOVIES[:5]},
-    )
-
-
-@app.get("/movies", response_class=HTMLResponse)
-async def movies(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(request, "movies.html", {"active": "movies", "movies": MOVIES})
-
-
-@app.get("/movies/{title}", response_class=HTMLResponse)
-async def movie_detail(request: Request, title: str) -> HTMLResponse:
-    movie = next((item for item in MOVIES if item["title"].lower().replace(" ", "-") == title), MOVIES[0])
-    return templates.TemplateResponse(
-        request,
-        "movie_detail.html",
-        {"active": "movies", "movie": movie},
-    )
-
-
-@app.get("/tv", response_class=HTMLResponse)
-async def tv_shows(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(request, "tv.html", {"active": "tv", "shows": TV_SHOWS})
-
-
-@app.get("/tv/{title}", response_class=HTMLResponse)
-async def tv_detail(request: Request, title: str) -> HTMLResponse:
-    show = next((item for item in TV_SHOWS if item["title"].lower().replace(" ", "-") == title), TV_SHOWS[0])
-    return templates.TemplateResponse(
-        request,
-        "tv_detail.html",
-        {"active": "tv", "show": show},
-    )
-
-
-@app.get("/tmdb", response_class=HTMLResponse)
+@router.get("/tmdb", response_class=HTMLResponse)
 async def tmdb_search(
     request: Request,
     client: Annotated[httpx.AsyncClient, Depends(get_tmdb_client)],
@@ -129,7 +59,7 @@ async def tmdb_search(
     )
 
 
-@app.get("/tmdb/{media_type}/{item_id}", response_class=HTMLResponse)
+@router.get("/tmdb/{media_type}/{item_id}", response_class=HTMLResponse)
 async def tmdb_details(
     request: Request,
     media_type: Literal["movie", "tv"],
@@ -209,33 +139,7 @@ def render_tmdb_details(
     return response
 
 
-def valid_media_csrf(request: Request, token: object) -> bool:
-    cookie = request.cookies.get("media_form_csrf")
-    return isinstance(token, str) and bool(cookie) and hmac.compare_digest(token.encode(), cookie.encode())
-
-
-@app.post("/media-folders")
-def choose_media_folder(
-    request: Request,
-    response: Response,
-    picker: Annotated[FolderPicker, Depends(get_folder_picker)],
-) -> dict[str, str] | None:
-    if (
-        request.client is None
-        or request.client.host not in {"127.0.0.1", "::1"}
-        or request.url.hostname not in {"127.0.0.1", "::1", "localhost"}
-    ):
-        raise HTTPException(status_code=403, detail="The folder picker is only available from this computer.")
-    if not valid_media_csrf(request, request.headers.get("X-CSRF-Token")):
-        raise HTTPException(status_code=403, detail="Invalid or expired form. Reload the page and try again.")
-    response.headers["Cache-Control"] = "no-store"
-    try:
-        return picker.choose()
-    except FolderError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
-
-
-@app.post("/tmdb/{media_type}/{item_id}", response_class=HTMLResponse, response_model=None)
+@router.post("/tmdb/{media_type}/{item_id}", response_class=HTMLResponse, response_model=None)
 async def save_tmdb_details(
     request: Request,
     media_type: Literal["movie", "tv"],
@@ -311,31 +215,10 @@ async def save_tmdb_details(
     return RedirectResponse(f"/tmdb/saved?{urlencode({'q': q, 'page': page})}", status_code=303)
 
 
-@app.get("/tmdb/saved", response_class=HTMLResponse)
+@router.get("/tmdb/saved", response_class=HTMLResponse)
 async def media_saved(
     request: Request,
     q: Annotated[str, Query(max_length=200)] = "",
     page: Annotated[int, Query(ge=1, le=500)] = 1,
 ) -> HTMLResponse:
     return templates.TemplateResponse(request, "tmdb_saved.html", {"active": "tmdb", "query": q, "page": page})
-
-
-@app.get("/{section}", response_class=HTMLResponse)
-async def skeleton_section(request: Request, section: str) -> HTMLResponse:
-    labels = {
-        "music": "Music",
-        "collections": "Collections",
-        "settings": "Settings",
-    }
-    if section not in labels:
-        return templates.TemplateResponse(
-            request,
-            "404.html",
-            {"active": "", "title": "Page not found"},
-            status_code=404,
-        )
-    return templates.TemplateResponse(
-        request,
-        "section.html",
-        {"active": section, "title": labels[section]},
-    )

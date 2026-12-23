@@ -35,7 +35,7 @@
 ## Common commands
 
 - Install/sync dependencies: `uv sync`
-- Run the current entry point: `uv run python main.py`
+- Run the current entry point: `uv run uvicorn app.main:app --reload`
 - Run tests: `uv run pytest`
 - Lint: `uv run ruff check .`
 - Format: `uv run ruff format .`

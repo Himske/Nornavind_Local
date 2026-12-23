@@ -7,7 +7,7 @@ A local network media application built with FastAPI.
 ```powershell
 uv sync
 uv run alembic upgrade head
-uv run uvicorn main:app --reload
+uv run uvicorn app.main:app --reload
 ```
 
 Open `http://127.0.0.1:8000`.
@@ -54,6 +54,10 @@ with access can save media records. The native picker accepts requests only from
 the local computer.
 
 ## Development
+
+Application code, templates, and static assets are in `app`; tests are in `tests`.
+The application package separates configuration, database access, models, routers,
+schemas, and services. Alembic migrations remain in `alembic`.
 
 ```powershell
 uv run pytest
