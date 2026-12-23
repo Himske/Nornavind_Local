@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from alembic import command
 from app.core.config import PROJECT_ROOT
 from app.database.session import database_url
+from app.models.actor import Actor, MediaActor
 from app.models.media import Media
 
 
@@ -44,6 +45,56 @@ def test_backdrop_migration_preserves_existing_media(tmp_path, monkeypatch):
     assert "backdrop_path" not in {column["name"] for column in inspect(engine).get_columns("media")}
     with engine.connect() as connection:
         assert connection.execute(text("SELECT title, folder FROM media")).one() == ("Existing", "Movies")
+    engine.dispose()
+
+
+def test_actor_migration_backfills_valid_cast_and_preserves_legacy_entries(tmp_path, monkeypatch):
+    url = f"sqlite:///{(tmp_path / 'old-actors.db').as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    config = Config("alembic.ini")
+    command.upgrade(config, "20261223_03")
+    engine = create_engine(url)
+    cast = [
+        {"person_id": 123, "name": "Actor", "profile_path": "/actor.jpg", "character": "Role"},
+        {"person_id": 123, "name": "Actor", "profile_path": None},
+        {"name": "Legacy", "profile_path": None},
+        {"person_id": -1, "name": "Invalid"},
+    ]
+    with Session(engine) as session:
+        for tmdb_id, media_type in ((1, "movie"), (2, "tv")):
+            session.add(
+                Media(
+                    media_type=media_type,
+                    tmdb_id=tmdb_id,
+                    title=f"Media {tmdb_id}",
+                    overview="",
+                    genres="",
+                    poster_path="",
+                    backdrop_path="",
+                    folder="folder",
+                    cast_members=cast,
+                )
+            )
+        session.commit()
+
+    command.upgrade(config, "head")
+
+    with Session(engine) as session:
+        actors = session.scalars(select(Actor)).all()
+        assert len(actors) == 1
+        assert (actors[0].id, actors[0].name, actors[0].profile_path, actors[0].details_loaded) == (
+            123,
+            "Actor",
+            "/actor.jpg",
+            False,
+        )
+        assert len(session.scalars(select(MediaActor)).all()) == 2
+        assert all(media.cast_members == cast for media in session.scalars(select(Media)))
+    command.downgrade(config, "20261223_03")
+    assert "actors" not in inspect(engine).get_table_names()
+    assert "media_actors" not in inspect(engine).get_table_names()
+    with Session(engine) as session:
+        assert all(media.cast_members == cast for media in session.scalars(select(Media)))
     engine.dispose()
 
 

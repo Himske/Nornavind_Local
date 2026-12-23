@@ -16,7 +16,7 @@
         {% set missing_ids = namespace(value=false) %}
         {% for actor in item.cast_members %}
         {% set image = tmdb_image_url(actor.profile_path) %}
-        {% set has_id = actor.person_id is defined and actor.person_id is integer and actor.person_id > 0 %}
+        {% set has_id = actor.person_id is defined and actor.person_id is integer and 0 < actor.person_id <= 2147483647 %}
         <div>
             {% if has_id %}
             <a class="cast-person" href="/actors/{{ actor.person_id }}?back={{ '/movies/' if item.media_type == 'movie' else '/tv/' }}{{ item.id }}">

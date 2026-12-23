@@ -15,6 +15,7 @@ from app.core.security import media_csrf_token, set_media_csrf_cookie, valid_med
 from app.core.templates import templates
 from app.database.session import get_db
 from app.models.media import Media
+from app.services.actors import sync_media_actors
 from app.services.tmdb import get_library_metadata, get_tmdb_client
 
 router = APIRouter()
@@ -126,10 +127,14 @@ async def refresh_media_metadata(
             media_detail, request, db, media_id, media_type, "TMDB cast or season information is unavailable.", 502
         )
 
-    media.cast_members = metadata.cast_members
-    media.seasons = metadata.seasons
+    def save_metadata() -> None:
+        media.cast_members = metadata.cast_members
+        media.seasons = metadata.seasons
+        sync_media_actors(db, media, metadata.cast_members)
+        db.commit()
+
     try:
-        await run_in_threadpool(db.commit)
+        await run_in_threadpool(save_metadata)
     except SQLAlchemyError:
         await run_in_threadpool(db.rollback)
         logger.exception("Could not refresh media metadata")

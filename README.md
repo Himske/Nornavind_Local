@@ -50,9 +50,11 @@ cast and season information. This also populates titles saved before this featur
 was added. The existing information is retained if refresh fails; titles with many
 seasons may take longer to refresh. Saved text remains available offline, while
 artwork still loads from TMDB.
-Select an actor in the cast to view their details directly from TMDB; this requires
-an internet connection and does not store the actor's details. Cast saved before
-actor links were added must be refreshed to enable those links.
+Select an actor in the cast to view their details and linked library titles. Actor
+details are fetched from TMDB on first visit, then stored for offline viewing.
+Cast entries with TMDB IDs are linked automatically during migration; older cast
+entries without IDs must be refreshed to enable those links.
+The actor migration requires an online database connection to backfill existing cast.
 
 The app stores records in `nornavind.db` by default. To use another database, set
 `DATABASE_URL` to a SQLAlchemy URL and run `uv run alembic upgrade head` before

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% set title = actor.name if actor else "Actor details" %}
+{% from "_media_card.html" import media_card with context %}
 
 {% block content %}
 <a class="back-link" href="{{ back_url }}">← Back to {{ "library" if back_url == "/" else "details" }}</a>
@@ -24,6 +25,16 @@
         <p class="person-biography">{{ actor.biography or "No biography available." }}</p>
     </div>
 </article>
+<section class="detail-section">
+    <h2>Movies and TV shows in your library</h2>
+    {% if media %}
+    <div class="catalog-grid">
+        {% for item in media %}{{ media_card(item) }}{% endfor %}
+    </div>
+    {% else %}
+    <p class="library-empty">No linked movies or TV shows in your library.</p>
+    {% endif %}
+</section>
 {% endif %}
 {% include "_tmdb_credit.html" %}
 {% endblock %}

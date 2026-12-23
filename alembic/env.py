@@ -2,6 +2,7 @@ from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 from app.database.session import database_url
+from app.models import actor  # noqa: F401
 from app.models.media import Base
 
 config = context.config

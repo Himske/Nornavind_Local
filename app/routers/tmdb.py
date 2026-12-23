@@ -18,6 +18,7 @@ from app.core.templates import templates
 from app.database.session import get_db
 from app.models.media import Media
 from app.schemas.media import MediaForm
+from app.services.actors import sync_media_actors
 from app.services.folders import FolderError, FolderPicker, get_folder_picker
 from app.services.tmdb import get_library_metadata, get_media_details, get_tmdb_client, search_tmdb
 
@@ -215,6 +216,7 @@ async def save_tmdb_details(
     )
     try:
         db.add(media)
+        sync_media_actors(db, media, metadata.cast_members)
         db.commit()
     except IntegrityError:
         db.rollback()
