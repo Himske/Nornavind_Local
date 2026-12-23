@@ -38,6 +38,15 @@ def test_import_form_is_prefilled_and_saves_editable_details(library_client):
             "/backdrop.jpg",
             r"\\NAS\Videos\Movies\Example",
         )
+        saved_id = saved.id
+
+    assert f'href="/movies/{saved_id}"' in test_client.get("/movies").text
+    details = test_client.get(f"/movies/{saved_id}")
+    assert details.status_code == 200
+    assert "Edited title" in details.text
+    assert "Edited overview" in details.text
+    assert "Example Actor" in details.text
+    assert "Example Role" in details.text
 
 
 def test_import_tv_saves_season_count_and_network_share(library_client, monkeypatch):

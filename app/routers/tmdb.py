@@ -1,6 +1,4 @@
 import logging
-import re
-import secrets
 from typing import Annotated, Literal
 from urllib.parse import urlencode
 
@@ -15,13 +13,13 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_tmdb_token
-from app.core.security import valid_media_csrf
+from app.core.security import media_csrf_token, set_media_csrf_cookie, valid_media_csrf
 from app.core.templates import templates
 from app.database.session import get_db
 from app.models.media import Media
 from app.schemas.media import MediaForm
 from app.services.folders import FolderError, FolderPicker, get_folder_picker
-from app.services.tmdb import get_media_details, get_tmdb_client, search_tmdb
+from app.services.tmdb import get_library_metadata, get_media_details, get_tmdb_client, search_tmdb
 
 logger = logging.getLogger(__name__)
 
@@ -115,9 +113,7 @@ def render_tmdb_details(
     error: str | None = None,
     status_code: int = 200,
 ) -> HTMLResponse:
-    csrf_token = request.cookies.get("media_form_csrf", "")
-    if not re.fullmatch(r"[A-Za-z0-9_-]{43}", csrf_token):
-        csrf_token = secrets.token_urlsafe(32)
+    csrf_token = media_csrf_token(request)
     response = templates.TemplateResponse(
         request,
         "tmdb_details.html",
@@ -133,9 +129,7 @@ def render_tmdb_details(
         },
         status_code=status_code,
     )
-    response.set_cookie(
-        "media_form_csrf", csrf_token, httponly=True, samesite="strict", secure=request.url.scheme == "https"
-    )
+    set_media_csrf_cookie(request, response, csrf_token)
     return response
 
 
@@ -146,6 +140,8 @@ async def save_tmdb_details(
     item_id: Annotated[int, PathParam(gt=0, le=2147483647)],
     db: Annotated[Session, Depends(get_db)],
     picker: Annotated[FolderPicker, Depends(get_folder_picker)],
+    client: Annotated[httpx.AsyncClient, Depends(get_tmdb_client)],
+    token: Annotated[str | None, Depends(get_tmdb_token)],
     q: Annotated[str, Query(max_length=200)] = "",
     page: Annotated[int, Query(ge=1, le=500)] = 1,
 ) -> HTMLResponse | RedirectResponse:
@@ -175,6 +171,33 @@ async def save_tmdb_details(
     except FolderError as exc:
         return render_tmdb_details(request, media_type, q, page, form, exc.message, exc.status_code)
 
+    try:
+        existing = db.scalar(select(Media.id).where(Media.media_type == media_type, Media.tmdb_id == item_id))
+    except SQLAlchemyError:
+        logger.exception("Could not check for existing media")
+        return render_tmdb_details(
+            request, media_type, q, page, form, "Database unavailable. Run migrations and check the server logs.", 503
+        )
+    if existing is not None:
+        return render_tmdb_details(request, media_type, q, page, form, "This title has already been saved.", 409)
+    if not token or not token.strip():
+        return render_tmdb_details(
+            request,
+            media_type,
+            q,
+            page,
+            form,
+            "TMDB is not configured. Set TMDB_READ_ACCESS_TOKEN on the server.",
+            503,
+        )
+    try:
+        metadata = await get_library_metadata(client, token.strip(), media_type, item_id)
+    except (httpx.HTTPError, ValidationError, ValueError):
+        logger.exception("Could not retrieve cast and season information from TMDB")
+        return render_tmdb_details(
+            request, media_type, q, page, form, "TMDB cast or season information is unavailable. Try again later.", 502
+        )
+
     media = Media(
         media_type=media_type,
         tmdb_id=item_id,
@@ -187,6 +210,8 @@ async def save_tmdb_details(
         poster_path=data.poster_path,
         backdrop_path=data.backdrop_path,
         folder=folder,
+        cast_members=metadata.cast_members,
+        seasons=metadata.seasons,
     )
     try:
         db.add(media)

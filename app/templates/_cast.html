@@ -1,0 +1,25 @@
+<section class="detail-section">
+    <div class="section-heading">
+        <h2>Cast</h2>
+        <form method="post" action="/media/{{ item.id }}/refresh">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="metadata-refresh">Refresh from TMDB</button>
+        </form>
+    </div>
+    {% if metadata_error %}<p class="tmdb-message tmdb-error" role="alert">{{ metadata_error }}</p>{% endif %}
+    {% if item.cast_members is none %}
+    <p class="library-empty">Cast information has not been loaded. Refresh from TMDB to add it.</p>
+    {% elif not item.cast_members %}
+    <p class="library-empty">No cast information is available from TMDB.</p>
+    {% else %}
+    <div class="cast-row">
+        {% for actor in item.cast_members %}
+        {% set image = tmdb_image_url(actor.profile_path) %}
+        <div>
+            {% if image %}<img class="avatar" src="{{ image }}" alt="" loading="lazy">{% else %}<span class="avatar"></span>{% endif %}
+            <span><strong>{{ actor.name }}</strong>{% if actor.character %}<small>{{ actor.character }}</small>{% endif %}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</section>

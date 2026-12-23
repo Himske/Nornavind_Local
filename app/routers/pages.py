@@ -1,73 +1,142 @@
-from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+import logging
+from typing import Annotated, Literal
 
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from pydantic import ValidationError
+from sqlalchemy import Select, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+
+from app.core.config import get_tmdb_token
+from app.core.security import media_csrf_token, set_media_csrf_cookie, valid_media_csrf
 from app.core.templates import templates
+from app.database.session import get_db
+from app.models.media import Media
+from app.services.tmdb import get_library_metadata, get_tmdb_client
 
 router = APIRouter()
 fallback_router = APIRouter()
+logger = logging.getLogger(__name__)
 
-MOVIES = [
-    {"title": "The Glass Shore", "year": "2024", "kind": "poster"},
-    {"title": "Lost Horizons", "year": "2022", "kind": "screen"},
-    {"title": "The Quiet Room", "year": "2021", "kind": "disc"},
-    {"title": "Silver Dunes", "year": "2023", "kind": "poster"},
-    {"title": "Final Approach", "year": "2018", "kind": "screen"},
-    {"title": "Echoes", "year": "2022", "kind": "music"},
-    {"title": "Black Ridge", "year": "2021", "kind": "poster"},
-    {"title": "The Last Signal", "year": "2020", "kind": "screen"},
-    {"title": "Velvet Skies", "year": "2019", "kind": "disc"},
-    {"title": "Along the River", "year": "2022", "kind": "poster"},
-    {"title": "The Northern Line", "year": "2023", "kind": "screen"},
-    {"title": "Paper Towns", "year": "2019", "kind": "poster"},
-    {"title": "Red Horizon", "year": "2021", "kind": "disc"},
-    {"title": "Winter Light", "year": "2022", "kind": "music"},
-    {"title": "A Better Tomorrow", "year": "2023", "kind": "poster"},
-]
 
-TV_SHOWS = [
-    {"title": "Northbound", "meta": "2023  ·  2 Seasons  ·  Drama, Thriller", "kind": "screen"},
-    {"title": "The Long Night", "meta": "2022  ·  1 Season  ·  Mystery", "kind": "poster"},
-    {"title": "New Orders", "meta": "2021  ·  2 Seasons  ·  Drama", "kind": "screen"},
-]
+def load_media(db: Session, statement: Select[tuple[Media]]) -> list[Media]:
+    try:
+        return list(db.scalars(statement))
+    except SQLAlchemyError as exc:
+        logger.exception("Could not load media from the database")
+        raise HTTPException(
+            status_code=503, detail="Database unavailable. Run migrations and check the server logs."
+        ) from exc
+
+
+def media_detail(
+    request: Request,
+    db: Session,
+    media_id: int,
+    media_type: Literal["movie", "tv"],
+    error: str | None = None,
+    status_code: int = 200,
+) -> HTMLResponse:
+    media = load_media(db, select(Media).where(Media.id == media_id, Media.media_type == media_type))
+    active = "movies" if media_type == "movie" else "tv"
+    if not media:
+        return templates.TemplateResponse(
+            request, "404.html", {"active": active, "title": "Page not found"}, status_code=404
+        )
+    token = media_csrf_token(request)
+    response = templates.TemplateResponse(
+        request,
+        "movie_detail.html" if media_type == "movie" else "tv_detail.html",
+        {
+            "active": active,
+            "movie" if media_type == "movie" else "show": media[0],
+            "csrf_token": token,
+            "metadata_error": error,
+        },
+        status_code=status_code,
+    )
+    set_media_csrf_cookie(request, response, token)
+    return response
 
 
 @router.get("/", response_class=HTMLResponse)
-async def home(request: Request) -> HTMLResponse:
+def home(request: Request, db: Annotated[Session, Depends(get_db)]) -> HTMLResponse:
+    recent = load_media(
+        db, select(Media).where(Media.media_type.in_(("movie", "tv"))).order_by(Media.id.desc()).limit(5)
+    )
     return templates.TemplateResponse(
         request,
         "home.html",
-        {"active": "home", "continue_watching": MOVIES[:3], "recent": MOVIES[:5]},
+        {"active": "home", "recent": recent},
     )
 
 
 @router.get("/movies", response_class=HTMLResponse)
-async def movies(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(request, "movies.html", {"active": "movies", "movies": MOVIES})
+def movies(request: Request, db: Annotated[Session, Depends(get_db)]) -> HTMLResponse:
+    movies = load_media(db, select(Media).where(Media.media_type == "movie").order_by(Media.id.desc()))
+    return templates.TemplateResponse(request, "movies.html", {"active": "movies", "movies": movies})
 
 
-@router.get("/movies/{title}", response_class=HTMLResponse)
-async def movie_detail(request: Request, title: str) -> HTMLResponse:
-    movie = next((item for item in MOVIES if item["title"].lower().replace(" ", "-") == title), MOVIES[0])
-    return templates.TemplateResponse(
-        request,
-        "movie_detail.html",
-        {"active": "movies", "movie": movie},
-    )
+@router.get("/movies/{media_id:int}", response_class=HTMLResponse)
+def movie_detail(request: Request, media_id: int, db: Annotated[Session, Depends(get_db)]) -> HTMLResponse:
+    return media_detail(request, db, media_id, "movie")
 
 
 @router.get("/tv", response_class=HTMLResponse)
-async def tv_shows(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(request, "tv.html", {"active": "tv", "shows": TV_SHOWS})
+def tv_shows(request: Request, db: Annotated[Session, Depends(get_db)]) -> HTMLResponse:
+    shows = load_media(db, select(Media).where(Media.media_type == "tv").order_by(Media.id.desc()))
+    return templates.TemplateResponse(request, "tv.html", {"active": "tv", "shows": shows})
 
 
-@router.get("/tv/{title}", response_class=HTMLResponse)
-async def tv_detail(request: Request, title: str) -> HTMLResponse:
-    show = next((item for item in TV_SHOWS if item["title"].lower().replace(" ", "-") == title), TV_SHOWS[0])
-    return templates.TemplateResponse(
-        request,
-        "tv_detail.html",
-        {"active": "tv", "show": show},
-    )
+@router.get("/tv/{media_id:int}", response_class=HTMLResponse)
+def tv_detail(request: Request, media_id: int, db: Annotated[Session, Depends(get_db)]) -> HTMLResponse:
+    return media_detail(request, db, media_id, "tv")
+
+
+@router.post("/media/{media_id:int}/refresh", response_model=None)
+async def refresh_media_metadata(
+    request: Request,
+    media_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    client: Annotated[httpx.AsyncClient, Depends(get_tmdb_client)],
+    token: Annotated[str | None, Depends(get_tmdb_token)],
+) -> HTMLResponse | RedirectResponse:
+    posted = await request.form()
+    if not valid_media_csrf(request, posted.get("csrf_token")):
+        raise HTTPException(status_code=403, detail="Invalid or expired form. Reload the page and try again.")
+    records = await run_in_threadpool(load_media, db, select(Media).where(Media.id == media_id))
+    if not records or records[0].media_type not in ("movie", "tv"):
+        return templates.TemplateResponse(
+            request, "404.html", {"active": "", "title": "Page not found"}, status_code=404
+        )
+    media = records[0]
+    media_type: Literal["movie", "tv"] = "movie" if media.media_type == "movie" else "tv"
+    if not token or not token.strip():
+        return await run_in_threadpool(
+            media_detail, request, db, media_id, media_type, "TMDB is not configured. Set TMDB_READ_ACCESS_TOKEN.", 503
+        )
+    try:
+        metadata = await get_library_metadata(client, token.strip(), media_type, media.tmdb_id)
+    except (httpx.HTTPError, ValidationError, ValueError):
+        logger.exception("Could not retrieve cast and season information from TMDB")
+        return await run_in_threadpool(
+            media_detail, request, db, media_id, media_type, "TMDB cast or season information is unavailable.", 502
+        )
+
+    media.cast_members = metadata.cast_members
+    media.seasons = metadata.seasons
+    try:
+        await run_in_threadpool(db.commit)
+    except SQLAlchemyError:
+        await run_in_threadpool(db.rollback)
+        logger.exception("Could not refresh media metadata")
+        return await run_in_threadpool(
+            media_detail, request, db, media_id, media_type, "Database unavailable. Check the server logs.", 503
+        )
+    return RedirectResponse(f"/{'movies' if media_type == 'movie' else 'tv'}/{media_id}", status_code=303)
 
 
 @fallback_router.get("/{section}", response_class=HTMLResponse)

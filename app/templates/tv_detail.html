@@ -1,28 +1,66 @@
 {% extends "base.html" %}
 {% set title = show.title %}
+{% set poster = tmdb_image_url(show.poster_path) %}
+{% set backdrop = tmdb_image_url(show.backdrop_path, "w780") %}
 
 {% block content %}
 <a class="back-link" href="/tv">← Back to TV Shows</a>
+{% if backdrop %}<div class="hero-banner"><img src="{{ backdrop }}" alt=""></div>{% endif %}
 <article class="tv-detail">
-    <div class="detail-poster thumb {{ show.kind }}"></div>
+    <div class="detail-poster thumb{% if not poster %} poster{% endif %}">
+        {% if poster %}<img src="{{ poster }}" alt="">{% endif %}
+    </div>
     <div class="detail-copy">
         <h1>{{ show.title }}</h1>
-        <p class="meta">{{ show.meta }}</p>
-        <p>When a remote town's power tower and satellite network fail, a group of strangers is forced to work together to survive a growing threat — while discovering that the real danger isn't outside, but within.</p>
-        <div class="actions"><button class="primary" type="button">▶&nbsp; Play</button><button type="button">ⓘ&nbsp; More info</button></div>
+        <p class="meta media-metadata">
+            {% if show.release_date %}<span>{{ show.release_date.year }}</span>{% endif %}
+            {% if show.number_of_seasons is not none %}<span>{{ show.number_of_seasons }} {{ "season" if show.number_of_seasons == 1 else "seasons" }}</span>{% endif %}
+            {% if show.genres %}<span>{{ show.genres }}</span>{% endif %}
+        </p>
+        <p>{{ show.overview or "No overview available." }}</p>
     </div>
 </article>
-
-<section class="episodes">
-    <div class="episode-heading"><h2>Seasons</h2><button type="button">Season 1 <span>⌄</span></button></div>
-    {% set episodes = ["The Long Night", "New Orders", "The Crossing", "What's Left", "Northern Lights", "The Next Step"] %}
-    {% for episode in episodes %}
-    <div class="episode-row">
-        <div class="episode-thumb thumb poster"></div>
-        <span class="episode-number">{{ loop.index }}.</span>
-        <span><strong>{{ episode }}</strong><small>{{ 38 + loop.index }} min</small></span>
-        <button type="button" aria-label="Play {{ episode }}">▶</button>
-    </div>
-    {% endfor %}
+{% set item = show %}
+{% include "_cast.html" %}
+<section class="detail-section">
+    <h2>Media folder</h2>
+    <p class="library-folder">{{ show.folder }}</p>
 </section>
+<section class="detail-section">
+    <h2>Seasons and episodes</h2>
+    {% if show.seasons is none %}
+    <p class="library-empty">Season information has not been loaded. Refresh from TMDB to add it.</p>
+    {% elif not show.seasons %}
+    <p class="library-empty">No seasons are available from TMDB.</p>
+    {% else %}
+    <div class="season-list">
+        {% for season in show.seasons %}
+        <details class="season">
+            <summary>{{ season.name or ("Season " ~ season.season_number) }} · {{ season.episodes|length }} {{ "episode" if season.episodes|length == 1 else "episodes" }}</summary>
+            {% if season.air_date %}<p class="library-empty">First aired: {{ season.air_date }}</p>{% endif %}
+            {% if season.overview %}<p class="season-overview">{{ season.overview }}</p>{% endif %}
+            {% for episode in season.episodes %}
+            {% set image = tmdb_image_url(episode.still_path) %}
+            <article class="season-episode">
+                <div class="episode-thumb thumb{% if not image %} poster{% endif %}">
+                    {% if image %}<img src="{{ image }}" alt="" loading="lazy">{% endif %}
+                </div>
+                <div>
+                    <strong>{{ episode.episode_number }}. {{ episode.name or "Untitled episode" }}</strong>
+                    <p class="meta media-metadata">
+                        {% if episode.air_date %}<span>{{ episode.air_date }}</span>{% endif %}
+                        {% if episode.runtime is not none %}<span>{{ episode.runtime }} min</span>{% endif %}
+                    </p>
+                    {% if episode.overview %}<p>{{ episode.overview }}</p>{% endif %}
+                </div>
+            </article>
+            {% else %}
+            <p class="library-empty">No episode information is available for this season.</p>
+            {% endfor %}
+        </details>
+        {% endfor %}
+    </div>
+    {% endif %}
+</section>
+{% include "_tmdb_credit.html" %}
 {% endblock %}

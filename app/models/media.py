@@ -1,7 +1,9 @@
 from datetime import date
 
-from sqlalchemy import Date, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Date, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from app.schemas.tmdb import CastData, SeasonData
 
 
 class Base(DeclarativeBase):
@@ -24,3 +26,5 @@ class Media(Base):
     poster_path: Mapped[str] = mapped_column(String(255), nullable=False)
     backdrop_path: Mapped[str] = mapped_column(String(255), nullable=False, server_default="")
     folder: Mapped[str] = mapped_column(Text, nullable=False)
+    cast_members: Mapped[list[CastData] | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    seasons: Mapped[list[SeasonData] | None] = mapped_column(JSON(none_as_null=True), nullable=True)

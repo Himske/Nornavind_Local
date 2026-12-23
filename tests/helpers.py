@@ -1,4 +1,26 @@
 import httpx
+from sqlalchemy.orm import Session
+
+from app.models.media import Media
+
+
+def add_media(engine, media_type, tmdb_id, title, **fields):
+    values = {
+        "media_type": media_type,
+        "tmdb_id": tmdb_id,
+        "title": title,
+        "overview": "",
+        "genres": "",
+        "poster_path": "",
+        "backdrop_path": "",
+        "folder": r"\\NAS\Videos",
+    }
+    values.update(fields)
+    with Session(engine) as session:
+        media = Media(**values)
+        session.add(media)
+        session.commit()
+        return media.id
 
 
 def load_media_form(test_client, responses, media_type="movie"):
@@ -15,7 +37,11 @@ def load_media_form(test_client, responses, media_type="movie"):
     if media_type == "tv":
         payload = {"id": 11, "name": "Original show", "number_of_seasons": 2}
     responses.append(httpx.Response(200, json=payload))
-    return test_client.get(f"/tmdb/{media_type}/11", params={"q": "a & b", "page": 2})
+    response = test_client.get(f"/tmdb/{media_type}/11", params={"q": "a & b", "page": 2})
+    responses.append(httpx.Response(200, json={"cast": [{"name": "Example Actor", "character": "Example Role"}]}))
+    if media_type == "tv":
+        responses.append(httpx.Response(200, json={"seasons": []}))
+    return response
 
 
 def choose_folder(test_client):

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% set title = "Movies" %}
+{% from "_media_card.html" import media_card with context %}
 
 {% block content %}
 <h1>Movies</h1>
@@ -11,11 +12,9 @@
 </div>
 <div class="catalog-grid">
     {% for movie in movies %}
-    <a class="media-card" href="/movies/{{ movie.title | lower | replace(' ', '-') }}">
-        <div class="thumb {{ movie.kind }}"></div>
-        <strong>{{ movie.title }}</strong>
-        <small>{{ movie.year }}</small>
-    </a>
+    {{ media_card(movie) }}
+    {% else %}
+    <p class="library-empty">No movies added yet. Search TMDB to add one.</p>
     {% endfor %}
 </div>
 {% endblock %}

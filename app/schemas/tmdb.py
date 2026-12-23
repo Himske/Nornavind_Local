@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, TypedDict
 
 from pydantic import BaseModel, Field
 
@@ -37,3 +37,68 @@ class MediaDetails(BaseModel):
     genres: list[Genre] = Field(default_factory=list)
     runtime: int | None = None
     number_of_seasons: int | None = None
+
+
+class CreditRole(BaseModel):
+    character: str | None = None
+
+
+class Credit(BaseModel):
+    name: str
+    character: str | None = None
+    profile_path: str | None = None
+    roles: list[CreditRole] = Field(default_factory=list)
+
+
+class Credits(BaseModel):
+    cast: list[Credit]
+
+
+class SeasonReference(BaseModel):
+    season_number: int = Field(ge=0)
+
+
+class SeriesSeasons(BaseModel):
+    seasons: list[SeasonReference]
+
+
+class EpisodeDetails(BaseModel):
+    episode_number: int = Field(ge=0)
+    name: str | None = None
+    overview: str | None = None
+    air_date: str | None = None
+    runtime: int | None = Field(default=None, ge=0)
+    still_path: str | None = None
+
+
+class SeasonDetails(BaseModel):
+    season_number: int = Field(ge=0)
+    name: str | None = None
+    overview: str | None = None
+    air_date: str | None = None
+    poster_path: str | None = None
+    episodes: list[EpisodeDetails]
+
+
+class CastData(TypedDict):
+    name: str
+    character: str | None
+    profile_path: str | None
+
+
+class EpisodeData(TypedDict):
+    episode_number: int
+    name: str | None
+    overview: str | None
+    air_date: str | None
+    runtime: int | None
+    still_path: str | None
+
+
+class SeasonData(TypedDict):
+    season_number: int
+    name: str | None
+    overview: str | None
+    air_date: str | None
+    poster_path: str | None
+    episodes: list[EpisodeData]

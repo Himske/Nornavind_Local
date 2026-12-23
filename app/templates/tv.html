@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% set title = "TV Shows" %}
+{% from "_media_card.html" import media_card with context %}
 
 {% block content %}
 <h1>TV Shows</h1>
@@ -10,11 +11,9 @@
 </div>
 <div class="catalog-grid">
     {% for show in shows %}
-    <a class="media-card" href="/tv/{{ show.title | lower | replace(' ', '-') }}">
-        <div class="thumb {{ show.kind }}"></div>
-        <strong>{{ show.title }}</strong>
-        <small>{{ show.meta }}</small>
-    </a>
+    {{ media_card(show) }}
+    {% else %}
+    <p class="library-empty">No TV shows added yet. Search TMDB to add one.</p>
     {% endfor %}
 </div>
 {% endblock %}

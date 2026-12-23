@@ -1,32 +1,32 @@
 {% extends "base.html" %}
 {% set title = movie.title %}
+{% set poster = tmdb_image_url(movie.poster_path) %}
+{% set backdrop = tmdb_image_url(movie.backdrop_path, "w780") %}
 
 {% block content %}
 <a class="back-link" href="/movies">← Back to Movies</a>
-<div class="hero-banner"><span class="mountains"></span></div>
+<div class="hero-banner">
+    {% if backdrop %}<img src="{{ backdrop }}" alt="">{% else %}<span class="mountains"></span>{% endif %}
+</div>
 <article class="detail-card">
-    <div class="detail-poster thumb {{ movie.kind }}"></div>
+    <div class="detail-poster thumb{% if not poster %} poster{% endif %}">
+        {% if poster %}<img src="{{ poster }}" alt="">{% endif %}
+    </div>
     <div class="detail-copy">
         <h1>{{ movie.title }}</h1>
-        <p class="meta">2024 · 1h 52m · Drama, Mystery, Sci-Fi</p>
-        <div class="tags"><span>Drama</span><span>Mystery</span><span>Sci-Fi</span></div>
-        <p>After a mysterious event, a coastal town is cut off from the world, forcing a small group of survivors to uncover the truth behind the phenomenon — and what lies beyond the shore.</p>
-        <div class="actions"><button class="primary" type="button">▶&nbsp; Play</button><button type="button">ⓘ&nbsp; More info</button></div>
+        <p class="meta media-metadata">
+            {% if movie.release_date %}<span>{{ movie.release_date.year }}</span>{% endif %}
+            {% if movie.runtime is not none %}<span>{{ movie.runtime }} min</span>{% endif %}
+            {% if movie.genres %}<span>{{ movie.genres }}</span>{% endif %}
+        </p>
+        <p>{{ movie.overview or "No overview available." }}</p>
     </div>
 </article>
-
+{% set item = movie %}
+{% include "_cast.html" %}
 <section class="detail-section">
-    <h2>Cast</h2>
-    <div class="cast-row">
-        {% for person in ["Ellis Ward", "Sophie Lane", "Daniel Cho", "Lena Ortiz", "James Reed"] %}
-        <div><span class="avatar"></span><span><strong>{{ person }}</strong><small>Cast member</small></span></div>
-        {% endfor %}
-    </div>
+    <h2>Media folder</h2>
+    <p class="library-folder">{{ movie.folder }}</p>
 </section>
-
-<section class="detail-section">
-    <h2>Available Files</h2>
-    <div class="file-row"><span class="format">1080</span><span><strong>{{ movie.title }} (1080p)</strong><small>MKV · 1.8 GB</small></span><span class="quality">/Movies/{{ movie.title }} (1080p)</span><b>›</b></div>
-    <div class="file-row"><span class="format">720</span><span><strong>{{ movie.title }} (720p)</strong><small>MKV · 1.1 GB</small></span><span class="quality">/Movies/{{ movie.title }} (720p)</span><b>›</b></div>
-</section>
+{% include "_tmdb_credit.html" %}
 {% endblock %}

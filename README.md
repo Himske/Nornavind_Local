@@ -42,16 +42,24 @@ and browse again if a selection expires or the server restarts.
 Folders are stored as absolute paths. Records created by older versions contain
 paths relative to the former `MEDIA_ROOT` and are not automatically converted.
 Saving the same TMDB movie or TV show twice is rejected rather than overwriting the
-existing entry. Available TMDB poster and backdrop paths are saved with the metadata.
+existing entry. Cast, TV seasons, and episodes are fetched from TMDB when saving and
+stored with the media. Saving requires an available TMDB connection.
+
+On an existing movie or TV detail page, use **Refresh from TMDB** to load or update
+cast and season information. This also populates titles saved before this feature
+was added. The existing information is retained if refresh fails; titles with many
+seasons may take longer to refresh. Saved text remains available offline, while
+artwork still loads from TMDB.
 
 The app stores records in `nornavind.db` by default. To use another database, set
 `DATABASE_URL` to a SQLAlchemy URL and run `uv run alembic upgrade head` before
-starting the app. Run that command again after pulling new migrations. The current
-library pages still show sample data; saved records are not yet displayed there.
+starting the app. Run that command again after pulling new migrations. The home,
+movies, and TV pages display saved media. Watch history, playback, and file scanning
+are not yet available.
 
 The application has no authentication. Run it only on a trusted network: anyone
-with access can save media records. The native picker accepts requests only from
-the local computer.
+with access can view saved media and folder paths or save media records. The native
+picker accepts requests only from the local computer.
 
 ## Development
 
